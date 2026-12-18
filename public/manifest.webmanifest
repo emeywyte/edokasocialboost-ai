@@ -1,0 +1,12 @@
+{
+  "name": "SocialBoost AI",
+  "short_name": "SocialBoost",
+  "description": "Unified creator command centre",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d19",
+  "theme_color": "#090d19",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
