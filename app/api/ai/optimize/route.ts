@@ -8,86 +8,117 @@ const RequestSchema = z.object({
   goal: z.string().max(300).optional()
 });
 
-function localOptimize(caption: string, platforms: string[]) {
-  const clean = caption.trim().replace(/\s+/g, " ");
-  const words = clean.toLowerCase().match(/[a-z0-9]+/g) || [];
-
+function getKeywords(caption: string) {
   const stopWords = new Set([
-    "the", "and", "for", "you", "your", "are", "with",
-    "this", "that", "from", "have", "has", "was", "were",
-    "our", "but", "not", "into", "about", "will", "just"
+    "the", "and", "for", "with", "that", "this", "from",
+    "your", "you", "are", "was", "were", "have", "has",
+    "will", "can", "our", "their", "they", "them", "about",
+    "into", "through", "just", "more", "than", "then", "its"
   ]);
 
+  const words = caption.toLowerCase().match(/[a-z0-9]{3,}/g) || [];
   const counts = new Map<string, number>();
 
   for (const word of words) {
-    if (word.length > 3 && !stopWords.has(word)) {
+    if (!stopWords.has(word)) {
       counts.set(word, (counts.get(word) || 0) + 1);
     }
   }
 
-  const keywords = [...counts.entries()]
+  return [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
     .map(([word]) => word);
+}
 
-  const hashtags = keywords.length
-    ? keywords.map(word => "#" + word.replace(/[^a-z0-9]/g, ""))
-    : ["#ContentCreator", "#Creativity", "#Inspiration"];
+function createHook(caption: string, goal: string) {
+  const topic = getKeywords(caption)[0] || "your next idea";
+  const normalizedGoal = goal?.trim().toLowerCase() || "";
 
-  const results = [
-    "SOCIALBOOST AI - LOCAL CONTENT OPTIMIZER",
-    "",
-    "1. IMPROVED MASTER CAPTION",
-    clean,
-    "",
-    "2. PLATFORM-SPECIFIC ADAPTATIONS"
-  ];
-
-  for (const platform of platforms) {
-    let adapted = clean;
-
-    if (platform === "YouTube") {
-      adapted = clean + "\n\nSubscribe for more videos and updates!";
-    } else if (platform === "TikTok") {
-      adapted = clean + "\n\nFollow for more!";
-    } else if (platform === "Instagram") {
-      adapted = clean + "\n\nSave this post and share it with someone who needs it.";
-    } else if (platform === "Facebook") {
-      adapted = clean + "\n\nWhat do you think? Share your thoughts below.";
-    } else if (platform === "LinkedIn") {
-      adapted = clean + "\n\nWhat lessons or insights would you add?";
-    } else if (platform === "X") {
-      adapted = clean + "\n\nWhat is your take?";
-    } else if (platform === "Pinterest") {
-      adapted = clean + "\n\nSave this idea for later.";
-    } else if (platform === "Threads") {
-      adapted = clean + "\n\nLet's talk about it.";
-    }
-
-    results.push(`\n${platform}:\n${adapted}`);
+  if (normalizedGoal.includes("sales")) {
+    return `Looking for a better way to approach ${topic}?`;
   }
 
-  results.push(
+  if (normalizedGoal.includes("awareness")) {
+    return `Let's talk about something important: ${topic}.`;
+  }
+
+  if (normalizedGoal.includes("engagement")) {
+    return `Here's something worth discussing: ${topic}.`;
+  }
+
+  return `Have you thought about how ${topic} can make a difference?`;
+}
+
+function rewriteCaption(caption: string, goal?: string) {
+  const cleanCaption = caption.trim().replace(/\s+/g, " ");
+  const hook = createHook(cleanCaption, goal || "");
+
+  const improved = `${hook}\n\n${cleanCaption}`;
+
+  return {
+    hook,
+    improved
+  };
+}
+
+function localOptimize(
+  caption: string,
+  platforms: string[],
+  goal?: string
+) {
+  const { hook, improved } = rewriteCaption(caption, goal);
+  const keywords = getKeywords(caption);
+  const hashtags = keywords.map(word => `#${word}`).join(" ");
+
+  const platformVersions: Record<string, string> = {
+    youtube: `${improved}\n\nSubscribe for more useful content and updates.`,
+    tiktok: `${improved}\n\nFollow for more. What do you think?`,
+    instagram: `${improved}\n\nSave this post and share it with someone who may find it useful.`,
+    facebook: `${improved}\n\nWhat are your thoughts? Share your experience below.`,
+    linkedin: `${improved}\n\nI'd welcome your professional perspective and insights.`,
+    x: `${improved}\n\nWhat is your take?`,
+    pinterest: `${improved}\n\nSave this idea for later.`,
+    threads: `${improved}\n\nLet's discuss this.`
+  };
+
+  const selectedVersions = platforms.length
+    ? platforms.map(platform => {
+        const key = platform.toLowerCase();
+        return `${platform}:\n${platformVersions[key] || improved}`;
+      })
+    : [`General:\n${improved}`];
+
+  return [
+    "SOCIALBOOST AI - INTELLIGENT LOCAL OPTIMIZER",
     "",
-    "3. KEYWORDS AND HASHTAGS",
-    keywords.join(", ") || "Creativity, Inspiration, Content Creation",
-    hashtags.join(" "),
+    "1. IMPROVED MASTER CAPTION",
+    improved,
     "",
-    "4. CALL TO ACTION",
+    "2. OPENING HOOK",
+    hook,
+    "",
+    "3. PLATFORM-SPECIFIC ADAPTATIONS",
+    ...selectedVersions,
+    "",
+    "4. KEYWORDS AND HASHTAGS",
+    keywords.join(", ") || "Add relevant keywords to your caption.",
+    hashtags || "Add relevant hashtags.",
+    "",
+    "5. CALL TO ACTION",
     "Invite your audience to comment, share their experience or follow for more useful content.",
     "",
-    "5. CONTENT IMPROVEMENT TIPS",
-    "- Start with an attention-grabbing but truthful opening.",
-    "- Keep the main message clear and useful.",
-    "- Use relevant keywords naturally.",
-    "- Use only hashtags related to your content.",
-    "- Review each platform version before publishing.",
+    "6. CONTENT IMPROVEMENT TIPS",
+    "- Lead with a relevant and attention-grabbing hook.",
+    "- Keep your message clear and easy to understand.",
+    "- Use keywords naturally.",
+    "- Adapt the tone and length for each platform.",
+    "- Use relevant hashtags rather than excessive hashtags.",
+    "- Check all facts before publishing.",
     "",
-    "Generated using SocialBoost AI local mode. Suggestions are not based on live trend data."
-  );
-
-  return results.join("\n");
+    "Generated using SocialBoost AI local mode.",
+    "Suggestions are not based on live trend data."
+  ].join("\n");
 }
 
 export async function POST(request: Request) {
@@ -102,29 +133,35 @@ export async function POST(request: Request) {
     }
 
     const { caption, platforms, goal } = parsed.data;
+    const apiKey = process.env.OPENAI_API_KEY;
 
-    if (process.env.OPENAI_API_KEY) {
+    if (apiKey) {
       try {
-        const client = new OpenAI({
-          apiKey: process.env.OPENAI_API_KEY
-        });
+        const client = new OpenAI({ apiKey });
 
         const completion = await client.chat.completions.create({
           model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-          temperature: 0.6,
+          temperature: 0.7,
           messages: [
             {
               role: "system",
-              content: "You are a responsible social media content strategist. Improve discoverability and genuine engagement without promising virality, inventing trends, encouraging spam, fake engagement, or violating platform rules. Preserve factual meaning."
+              content:
+                "You are SocialBoost AI, an expert social media content strategist. Rewrite captions intelligently. Create powerful but truthful hooks, improve sentence structure, clarity and readability, preserve the original facts and meaning, and adapt content to each selected platform. Never invent facts, trends or results. Avoid spam and fake engagement."
             },
             {
               role: "user",
               content: `Goal: ${goal || "Improve this post"}
-Target platforms: ${platforms.join(", ") || "General"}
-Original post:
+Platforms: ${platforms.join(", ") || "General"}
+Original caption:
 ${caption}
 
-Return an improved master caption, platform-specific adaptations, 3-6 relevant keywords and hashtags, and one genuine call to action.`
+Create:
+1. A genuinely rewritten master caption.
+2. A strong opening hook.
+3. Separate platform-specific adaptations.
+4. Relevant keywords and hashtags.
+5. A natural call to action.
+6. Brief improvement tips.`
             }
           ]
         });
@@ -138,20 +175,19 @@ Return an improved master caption, platform-specific adaptations, 3-6 relevant k
           });
         }
       } catch (error) {
-        console.error("OpenAI unavailable; switching to local mode:", error);
+        console.error("OpenAI unavailable; using local optimizer.", error);
       }
     }
 
     return NextResponse.json({
-      result: localOptimize(caption, platforms),
+      result: localOptimize(caption, platforms, goal),
       mode: "local"
     });
-
   } catch (error) {
-    console.error("Optimization request failed:", error);
+    console.error("Optimization error:", error);
 
     return NextResponse.json(
-      { error: "Unable to process this request. Please try again." },
+      { error: "The optimization service is temporarily unavailable." },
       { status: 500 }
     );
   }
